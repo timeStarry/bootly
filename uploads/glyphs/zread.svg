@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <line x1="8.6" y1="15.4" x2="15.4" y2="8.6" stroke="#818cf8" stroke-width="2" pathLength="1" class="lm-k-draw" />
+  <rect x="4.2" y="4.2" width="5.4" height="5.4" rx="1.2" fill="#6366f1" fill-opacity="0.32" stroke="#6366f1" stroke-width="1.5" />
+  <rect x="14.4" y="4.2" width="5.4" height="5.4" rx="1.2" fill="#38bdf8" fill-opacity="0.32" stroke="#38bdf8" stroke-width="1.5" class="lm-k-pulse" />
+  <rect x="4.2" y="14.4" width="5.4" height="5.4" rx="1.2" fill="currentColor" fill-opacity="0.20" stroke="currentColor" stroke-width="1.5" />
+  <circle cx="17.1" cy="17.1" r="1.2" fill="#818cf8" stroke="none" class="lm-muted" />
+</svg>

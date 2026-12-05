@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <polyline points="3.8,6.2 7.2,9.2 3.8,12.2" stroke="#10b981" stroke-width="1.9" class="lm-k-nudge" />
+  <line x1="9.6" y1="9.2" x2="13.8" y2="9.2" stroke="currentColor" stroke-width="1.8" />
+  <line x1="16" y1="9.2" x2="20.2" y2="9.2" stroke="#38bdf8" stroke-width="1.8" />
+  <path d="M11.7 11.4V15.4H6.5V18.2" stroke="#10b981" stroke-width="1.4" pathLength="1" class="lm-k-draw" />
+  <path d="M18.1 11.4V18.2H12.5" stroke="#38bdf8" stroke-width="1.4" pathLength="1" class="lm-k-draw" />
+  <circle cx="6.5" cy="18.6" r="1.25" fill="#10b981" stroke="none" class="lm-k-pulse" />
+  <circle cx="12.2" cy="18.2" r="1.15" fill="#38bdf8" stroke="none" />
+</svg>

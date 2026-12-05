@@ -1,0 +1,634 @@
+/* ==========================================================================
+   Lumen Matrix 01 — Precision Surfaces, Registration Brackets & Kinetic Engine
+   ========================================================================== */
+
+/* Translucent instrument tile adjustment when a custom wallpaper image is active */
+[data-wallpaper-mode="custom"] .lm-tile,
+[data-wallpaper-mode="custom"] .lm-card {
+  background: color-mix(in srgb, var(--surface-tile) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-wallpaper-mode="custom"] .lm-tile:hover,
+[data-wallpaper-mode="custom"] .lm-card:hover {
+  background: color-mix(in srgb, var(--surface-tile-hover) 90%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   Architectural Surfaces (2px tactile units / 4px outer panels)
+   -------------------------------------------------------------------------- */
+.lm-tile,
+.lm-card {
+  position: relative;
+  border-radius: var(--radius-unit);
+  background: var(--surface-tile);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    var(--shadow-unit),
+    inset 0 1px 0 var(--surface-hairline-top);
+  transition:
+    background-color 180ms var(--ease-instrument),
+    border-color 180ms var(--ease-instrument),
+    box-shadow 200ms var(--ease-instrument),
+    transform 60ms var(--ease-detent);
+}
+
+/* Subtle top-center brand-tinted radial sheen on hover/focus (zero flashy neon) */
+.lm-tile::before,
+.lm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    82% 72% at 50% 0%,
+    color-mix(in srgb, var(--tile-brand, var(--accent-primary)) 12%, transparent) 0%,
+    transparent 74%
+  );
+  transition: opacity 220ms var(--ease-instrument);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-tile:hover,
+  .lm-card:hover {
+    background: var(--surface-tile-hover);
+    border-color: color-mix(
+      in srgb,
+      var(--tile-brand, var(--accent-primary)) 32%,
+      var(--border-hover)
+    );
+    box-shadow:
+      var(--shadow-unit-hover),
+      inset 0 1px 0 var(--surface-hairline-top);
+  }
+
+  .lm-tile:hover::before,
+  .lm-card:hover::before {
+    opacity: 1;
+  }
+}
+
+.lm-tile:focus-visible,
+.lm-card:focus-visible,
+.lm-tile[data-highlighted="true"],
+.lm-card[data-highlighted="true"] {
+  background: var(--surface-tile-hover);
+  border-color: color-mix(
+    in srgb,
+    var(--tile-brand, var(--accent-primary)) 36%,
+    var(--border-hover)
+  );
+  outline: none;
+}
+
+.lm-tile:focus-visible::before,
+.lm-card:focus-visible::before,
+.lm-tile[data-highlighted="true"]::before,
+.lm-card[data-highlighted="true"]::before {
+  opacity: 1;
+}
+
+.lm-tile:active,
+.lm-card:active {
+  transform: scale(0.975);
+}
+
+.lm-chrome {
+  background: var(--surface-chrome);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    var(--shadow-unit),
+    inset 0 1px 0 var(--surface-hairline-top);
+}
+
+.lm-dock-shell {
+  border-radius: var(--radius-panel);
+  background: var(--surface-chrome);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    var(--shadow-chrome),
+    inset 0 1px 0 var(--surface-hairline-top);
+}
+
+.lm-panel {
+  border-radius: var(--radius-panel);
+  background: var(--surface-panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    var(--shadow-overlay),
+    inset 0 1px 0 var(--surface-hairline-top);
+}
+
+.lm-input-shell {
+  border-radius: var(--radius-unit);
+  background: var(--surface-input);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+  transition:
+    border-color 180ms var(--ease-instrument),
+    box-shadow 180ms var(--ease-instrument),
+    background-color 180ms var(--ease-instrument);
+}
+
+.lm-input-shell[data-focused="true"],
+.lm-input-shell:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow:
+    0 0 0 2px var(--accent-primary-soft),
+    inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.lm-control {
+  border-radius: var(--radius-unit);
+  background: var(--surface-tile);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    var(--shadow-unit),
+    inset 0 1px 0 var(--surface-hairline-top);
+  transition:
+    background-color 160ms var(--ease-instrument),
+    border-color 160ms var(--ease-instrument),
+    color 160ms var(--ease-instrument),
+    transform 60ms var(--ease-detent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-control:hover {
+    background: var(--surface-tile-hover);
+    border-color: var(--border-hover);
+  }
+}
+
+.lm-control:active {
+  transform: scale(0.97);
+}
+
+.lm-keycap {
+  border-radius: var(--radius-unit);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Flush 6px×6px Corner Registration Brackets (┌ ┐ └ ┘)
+   Aligned pixel-perfectly to 2px micro-corners at inset: -1px, border-radius: 0
+   -------------------------------------------------------------------------- */
+.lm-brackets {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.lm-brackets > i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  border-color: var(--tile-brand, var(--accent-primary));
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  transition:
+    transform 180ms var(--ease-instrument),
+    opacity 160ms var(--ease-instrument),
+    border-color 180ms var(--ease-instrument);
+}
+
+.lm-brackets.lm-brackets-sm > i {
+  width: 4px;
+  height: 4px;
+}
+
+.lm-brackets > i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  transform: translate(-3px, -3px);
+}
+
+.lm-brackets > i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  transform: translate(3px, -3px);
+}
+
+.lm-brackets > i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  transform: translate(-3px, 3px);
+}
+
+.lm-brackets > i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+  transform: translate(3px, 3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover > .lm-brackets > i {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+.lm-surface:focus-visible > .lm-brackets > i,
+.lm-surface[data-highlighted="true"] > .lm-brackets > i,
+.lm-surface[data-locked="true"] > .lm-brackets > i {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* --------------------------------------------------------------------------
+   Vernier Category Rail (bottom 12px micro-ticks)
+   -------------------------------------------------------------------------- */
+.lm-vernier-rail {
+  position: relative;
+  border-radius: var(--radius-unit);
+  background: var(--surface-chrome);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    var(--shadow-unit),
+    inset 0 1px 0 var(--surface-hairline-top);
+}
+
+.lm-vernier-rail::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--text-primary) 0px,
+    var(--text-primary) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Site SVG Tone & 6-Class Kinetic Hook Engine (docs/DESIGN_SPEC.md §4.4)
+   Idle = 100% calm; animated ONLY on parent .lm-surface interaction
+   -------------------------------------------------------------------------- */
+.lm-glyph {
+  display: block;
+  color: var(--icon-primary);
+  transition: color 180ms var(--ease-instrument);
+  overflow: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph {
+    color: var(--icon-hover);
+  }
+}
+
+.lm-surface:focus-visible .lm-glyph,
+.lm-surface[data-highlighted="true"] .lm-glyph {
+  color: var(--icon-hover);
+}
+
+.lm-glyph .lm-accent {
+  color: var(--accent-primary);
+  transition:
+    opacity 180ms var(--ease-instrument),
+    transform 260ms var(--ease-instrument);
+}
+
+.lm-glyph .lm-muted {
+  opacity: 0.42;
+  transition: opacity 200ms var(--ease-instrument);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-muted {
+    opacity: 0.72;
+  }
+}
+
+.lm-surface:focus-visible .lm-glyph .lm-muted {
+  opacity: 0.72;
+}
+
+/* Shared transform origin for all kinetic SVG primitives */
+.lm-glyph .lm-k-spin,
+.lm-glyph .lm-k-pulse,
+.lm-glyph .lm-k-nudge,
+.lm-glyph .lm-k-float,
+.lm-glyph .lm-k-tilt {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms var(--ease-instrument);
+}
+
+/* 1. .lm-k-spin — Calibrated mechanical rotation */
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-spin {
+    transform: rotate(90deg);
+    transition-duration: 360ms;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-spin {
+  transform: rotate(90deg);
+  transition-duration: 360ms;
+}
+.lm-surface:active .lm-glyph .lm-k-spin {
+  transform: rotate(105deg);
+  transition-duration: 80ms;
+}
+
+/* 2. .lm-k-pulse — Single telemetry beacon ping on hover */
+@keyframes lm-k-pulse-once {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.38);
+  }
+  100% {
+    transform: scale(1.12);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-pulse {
+    animation: lm-k-pulse-once 420ms var(--ease-instrument) forwards;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-pulse {
+  animation: lm-k-pulse-once 420ms var(--ease-instrument) forwards;
+}
+
+/* 3. .lm-k-nudge — Directional launch vector impulse */
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-nudge {
+    transform: translate(1.25px, -1.25px);
+    transition-duration: 220ms;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-nudge {
+  transform: translate(1.25px, -1.25px);
+  transition-duration: 220ms;
+}
+.lm-surface:active .lm-glyph .lm-k-nudge {
+  transform: translate(1.8px, -1.8px);
+  transition-duration: 60ms;
+}
+
+/* 4. .lm-k-float — Precision micro-levitation */
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-float {
+    transform: translateY(-1.4px);
+    transition-duration: 260ms;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-float {
+  transform: translateY(-1.4px);
+  transition-duration: 260ms;
+}
+
+/* 5. .lm-k-tilt — Calibrated instrument tilt */
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-tilt {
+    transform: rotate(-10deg);
+    transition-duration: 240ms;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-tilt {
+  transform: rotate(-10deg);
+  transition-duration: 240ms;
+}
+.lm-surface:active .lm-glyph .lm-k-tilt {
+  transform: rotate(-14deg);
+  transition-duration: 60ms;
+}
+
+/* 6. .lm-k-draw — Stroke trace calibration (requires pathLength="1") */
+.lm-glyph .lm-k-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+@keyframes lm-k-draw-trace {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-glyph .lm-k-draw {
+    animation: lm-k-draw-trace 420ms var(--ease-instrument) forwards;
+  }
+}
+.lm-surface:focus-visible .lm-glyph .lm-k-draw {
+  animation: lm-k-draw-trace 420ms var(--ease-instrument) forwards;
+}
+
+/* --------------------------------------------------------------------------
+   Magnetic Launch Arrow (exits NE, re-enters SW on hover)
+   -------------------------------------------------------------------------- */
+.lm-launch-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--text-muted);
+  opacity: 0.4;
+  transition:
+    color 180ms var(--ease-instrument),
+    opacity 180ms var(--ease-instrument);
+}
+
+.lm-launch-arrow-primary,
+.lm-launch-arrow-secondary {
+  transition: transform 240ms var(--ease-instrument);
+}
+
+.lm-launch-arrow-secondary {
+  position: absolute;
+  inset: 0;
+  transform: translate(-115%, 115%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-launch-arrow {
+    opacity: 1;
+    color: var(--tile-brand, var(--accent-primary));
+  }
+  .lm-surface:hover .lm-launch-arrow-primary {
+    transform: translate(115%, -115%);
+  }
+  .lm-surface:hover .lm-launch-arrow-secondary {
+    transform: translate(0, 0);
+  }
+}
+
+.lm-surface:focus-visible .lm-launch-arrow {
+  opacity: 1;
+  color: var(--tile-brand, var(--accent-primary));
+}
+
+/* Subtle telemetry index brighten on surface hover */
+.lm-slot-index {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  transition: color 180ms var(--ease-instrument);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lm-surface:hover .lm-slot-index {
+    color: var(--text-secondary);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Dark-surface optical lift for legacy raster icons (zero box-in-box)
+   -------------------------------------------------------------------------- */
+[data-tone="dark"] .lm-raster-icon {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.16));
+}
+
+/* --------------------------------------------------------------------------
+   Precision Range Slider (0px track + 2px square accent thumb)
+   -------------------------------------------------------------------------- */
+.lm-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-hairline);
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.lm-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 16px;
+  border-radius: var(--radius-unit);
+  background: var(--accent-primary);
+  border: 1px solid var(--surface-canvas);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms var(--ease-instrument);
+}
+
+.lm-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.lm-slider::-moz-range-thumb {
+  width: 12px;
+  height: 16px;
+  border-radius: var(--radius-unit);
+  background: var(--accent-primary);
+  border: 1px solid var(--surface-canvas);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Category Rail Horizontal Edge Feather Masks
+   -------------------------------------------------------------------------- */
+.rail-scroll-mask-both {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 24px,
+    black calc(100% - 24px),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 24px,
+    black calc(100% - 24px),
+    transparent
+  );
+}
+
+.rail-scroll-mask-left {
+  mask-image: linear-gradient(to right, transparent, black 24px, black 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black 100%);
+}
+
+.rail-scroll-mask-right {
+  mask-image: linear-gradient(to right, black 0%, black calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 24px), transparent);
+}
+
+/* Subtle pulsing colon for live clock */
+@keyframes lm-clock-colon {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+
+.lm-clock-colon {
+  color: var(--accent-primary);
+  animation: lm-clock-colon 2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion Override: 100% calm geometry, preserve color clarity only
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .lm-glyph .lm-k-spin,
+  .lm-glyph .lm-k-pulse,
+  .lm-glyph .lm-k-nudge,
+  .lm-glyph .lm-k-float,
+  .lm-glyph .lm-k-tilt,
+  .lm-glyph .lm-k-draw,
+  .lm-clock-colon {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .lm-launch-arrow-primary,
+  .lm-launch-arrow-secondary {
+    transition: none !important;
+  }
+}
+
+[data-reduced-motion="true"] .lm-glyph [class*="lm-k-"],
+[data-reduced-motion="true"] .lm-clock-colon {
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+[data-reduced-motion="true"] .lm-brackets > i {
+  transition: opacity 100ms ease-out;
+  transform: translate(0, 0);
+}

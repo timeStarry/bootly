@@ -1,0 +1,187 @@
+# ==============================================================================
+# Bootly (https://nav.example.com) — Reference 1Panel OpenResty Site Configuration
+# ==============================================================================
+#
+# Host vs. Container Path Mapping (1Panel OpenResty):
+#   Host path (SSH deploy / CLI):  /opt/1panel/apps/openresty/openresty/www/sites/nav.example.com
+#   Container path (nginx config): /www/sites/nav.example.com
+#   Live config file on host:      /opt/1panel/apps/openresty/openresty/conf/conf.d/nav.example.com.conf
+#
+# Decoupled Storage Topology:
+#   /www/sites/nav.example.com/index/           -> Immutable frontend release (dist/ ONLY, atomic swap)
+#   /www/sites/nav.example.com/releases/        -> Retained previous frontend releases (last 5)
+#   /www/sites/nav.example.com/shared/data/     -> Live mutable bootly.json + backups/ + .bootly.lock
+#   /www/sites/nav.example.com/shared/uploads/  -> Persistent icons & custom wallpapers
+#   /www/sites/nav.example.com/ssl/             -> Existing 1Panel TLS certificates (untouched)
+#   /www/sites/nav.example.com/log/             -> Existing OpenResty access & error logs (untouched)
+#
+# Production Cutover Notes:
+#   1. Preserve any existing 1Panel WAF / custom include lines in the live conf.
+#   2. Remove/comment `include /www/sites/nav.example.com/proxy/*.conf;` (Sun-Panel proxy).
+#   3. Validate & reload cleanly without downtime:
+#        sudo docker exec 1Panel-openresty nginx -t
+#        sudo docker exec 1Panel-openresty nginx -s reload
+# ==============================================================================
+
+server {
+    listen 80;
+    # Use inline `http2` for broad 1Panel OpenResty compatibility (1.21.x & 1.25.x);
+    # on OpenResty >= 1.25.3 you may alternatively use `listen 443 ssl;` + `http2 on;`.
+    listen 443 ssl http2;
+
+    server_name nav.example.com;
+
+    # Static Frontend Shell (atomically swapped by scripts/deploy.mjs or GitHub Actions)
+    root /www/sites/nav.example.com/index;
+    index index.html;
+
+    # Logging (preserve 1Panel paths)
+    access_log /www/sites/nav.example.com/log/access.log;
+    error_log  /www/sites/nav.example.com/log/error.log;
+
+    # --------------------------------------------------------------------------
+    # ACME / Let's Encrypt Challenge & HTTP -> HTTPS Redirect
+    # --------------------------------------------------------------------------
+    location ^~ /.well-known/acme-challenge {
+        allow all;
+        root /usr/share/nginx/html;
+    }
+
+    if ($scheme = http) {
+        return 301 https://$host$request_uri;
+    }
+
+    # --------------------------------------------------------------------------
+    # TLS / SSL (Existing 1Panel Managed Certificates)
+    # --------------------------------------------------------------------------
+    ssl_certificate     /www/sites/nav.example.com/ssl/fullchain.pem;
+    ssl_certificate_key /www/sites/nav.example.com/ssl/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+    error_page 497 https://$host$request_uri;
+
+    # --------------------------------------------------------------------------
+    # Compression
+    # --------------------------------------------------------------------------
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 256;
+    gzip_proxied any;
+    gzip_types
+        text/plain
+        text/css
+        text/xml
+        application/json
+        application/javascript
+        application/xml
+        image/svg+xml
+        font/woff2;
+
+    # --------------------------------------------------------------------------
+    # Baseline Security Headers
+    # Note: Nginx drops server-level add_header in any location that defines its
+    # own add_header, so critical headers are repeated in location blocks below.
+    # --------------------------------------------------------------------------
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options    "nosniff" always;
+    add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options           "SAMEORIGIN" always;
+
+    # Block hidden dotfiles globally (except .well-known handled above)
+    location ~ /\.(?!well-known) {
+        deny all;
+        return 404;
+    }
+
+    # --------------------------------------------------------------------------
+    # 1. Live Mutable Data Plane (/data/* -> shared/data/)
+    #    Updated atomically by `bootly` CLI; clients revalidate via ETag.
+    # --------------------------------------------------------------------------
+    location ^~ /data/ {
+        alias /www/sites/nav.example.com/shared/data/;
+
+        # Never expose rolling backups or advisory lockfiles (.bootly.lock) over HTTP
+        location ~ ^/data/(backups/|\.) {
+            deny all;
+            return 404;
+        }
+
+        etag on;
+        autoindex off;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+        add_header Cache-Control             "no-cache, must-revalidate" always;
+        # Note: Do NOT add `try_files $uri =404;` with `alias` (Nginx ticket #97).
+    }
+
+    # --------------------------------------------------------------------------
+    # 2. Persistent Local Uploads (/uploads/* -> shared/uploads/)
+    #    Icons and custom wallpapers managed independently of frontend releases.
+    # --------------------------------------------------------------------------
+    location ^~ /uploads/ {
+        alias /www/sites/nav.example.com/shared/uploads/;
+
+        # Block any hidden dotfiles inside uploads
+        location ~ ^/uploads/(?:.*/)?\. {
+            deny all;
+            return 404;
+        }
+
+        autoindex off;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+        add_header Cache-Control             "public, max-age=31536000, immutable" always;
+        # Note: Do NOT add `try_files $uri =404;` with `alias` (Nginx ticket #97).
+    }
+
+    # --------------------------------------------------------------------------
+    # 3. Immutable Vite Hashed Frontend Assets (/assets/*)
+    # --------------------------------------------------------------------------
+    location ^~ /assets/ {
+        autoindex off;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+        add_header Cache-Control             "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # --------------------------------------------------------------------------
+    # 4. SPA Entrypoint & Legacy Service Worker Cleanup (Always Revalidate)
+    # --------------------------------------------------------------------------
+    location = /index.html {
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+        add_header X-Frame-Options           "SAMEORIGIN" always;
+        add_header Cache-Control             "no-cache, must-revalidate" always;
+    }
+
+    location = /favicon.svg {
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Referrer-Policy           "strict-origin-when-cross-origin" always;
+        add_header Cache-Control             "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /sw.js {
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options    "nosniff" always;
+        add_header Cache-Control             "no-cache, no-store, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # --------------------------------------------------------------------------
+    # 5. SPA Fallback
+    # --------------------------------------------------------------------------
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

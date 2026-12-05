@@ -1,0 +1,272 @@
+/* ==========================================================================
+   Lumen Matrix 01 — Semantic Design & Instrument Tokens
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: "Geist", "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", "Cascadia Mono", ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Unified Architectural Corner Geometry */
+  --radius-hairline: 0px;
+  --radius-unit: 2px;
+  --radius-panel: 4px;
+
+  /* Motion Curves */
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-detent: cubic-bezier(0.2, 0, 0, 1);
+  --ease-scanline: cubic-bezier(0.25, 0.9, 0.3, 1);
+
+  /* Z-Planes */
+  --z-canvas: 0;
+  --z-matrix: 1;
+  --z-stage: 10;
+  --z-chrome: 20;
+  --z-drag: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* --------------------------------------------------------------------------
+   Preset 1: observatory-slate (Default Dark)
+   -------------------------------------------------------------------------- */
+:root,
+[data-preset="observatory-slate"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --surface-canvas: #0A0B0E;
+  --surface-tile: #101217;
+  --surface-tile-hover: #161922;
+  --surface-chrome: rgba(16, 18, 23, 0.88);
+  --surface-panel: rgba(14, 16, 21, 0.94);
+  --surface-input: #0D0F14;
+  --surface-subtle: rgba(255, 255, 255, 0.04);
+  --surface-active-fill: rgba(255, 255, 255, 0.07);
+
+  /* Borders & Hairlines */
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-hover: rgba(255, 255, 255, 0.20);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --surface-hairline-top: rgba(255, 255, 255, 0.07);
+  --divider-hairline: rgba(255, 255, 255, 0.08);
+
+  /* Typography & Icons */
+  --text-primary: #F2F4F8;
+  --text-secondary: #9CA3B2;
+  --text-muted: #5C6373;
+  --icon-primary: #DCE1EC;
+  --lm-icon-primary: var(--icon-primary);
+  --icon-hover: #FFFFFF;
+
+  /* Focal Beacon & Telemetry */
+  --accent-primary: #FF4D2E;
+  --accent-primary-soft: rgba(255, 77, 46, 0.14);
+  --accent-primary-ring: rgba(255, 77, 46, 0.45);
+  --accent-telemetry: #93A3FF;
+  --accent-telemetry-rgb: 147, 163, 255;
+  --accent-primary-rgb: 255, 77, 46;
+
+  /* LAN Status */
+  --lan-dot: #34D399;
+  --lan-text: #6EE7B7;
+  --lan-bg: rgba(52, 211, 153, 0.10);
+  --lan-border: rgba(52, 211, 153, 0.28);
+
+  /* Dot Matrix Stage */
+  --matrix-dot-rgb: 220, 226, 240;
+  --matrix-dot-base-alpha: 0.11;
+  --matrix-dot-peak-alpha: 0.56;
+  --matrix-reticle-alpha: 0.18;
+
+  /* Elevation Shadows (tight mechanical grounding, zero muddy neon) */
+  --shadow-unit: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --shadow-unit-hover: 0 6px 18px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.48);
+  --shadow-chrome: 0 10px 30px rgba(0, 0, 0, 0.52), 0 1px 3px rgba(0, 0, 0, 0.40);
+  --shadow-overlay: 0 22px 60px rgba(0, 0, 0, 0.68), 0 2px 8px rgba(0, 0, 0, 0.48);
+  --backdrop-dim: rgba(6, 7, 10, 0.62);
+  --scrim-base-rgb: 10, 11, 14;
+  --scrim-vignette: radial-gradient(
+    ellipse 86% 78% at 50% 42%,
+    transparent 38%,
+    rgba(6, 7, 10, 0.54) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Preset 2: braun-ceramic (Flagship Light)
+   -------------------------------------------------------------------------- */
+[data-preset="braun-ceramic"] {
+  color-scheme: light;
+
+  --surface-canvas: #F2F1EC;
+  --surface-tile: #FAF9F5;
+  --surface-tile-hover: #FFFFFF;
+  --surface-chrome: rgba(250, 249, 245, 0.90);
+  --surface-panel: rgba(250, 249, 245, 0.96);
+  --surface-input: #F5F4EF;
+  --surface-subtle: rgba(20, 22, 26, 0.035);
+  --surface-active-fill: rgba(20, 22, 26, 0.06);
+
+  --border-subtle: rgba(20, 22, 26, 0.10);
+  --border-hover: rgba(20, 22, 26, 0.24);
+  --border-strong: rgba(20, 22, 26, 0.16);
+  --surface-hairline-top: rgba(255, 255, 255, 0.90);
+  --divider-hairline: rgba(20, 22, 26, 0.09);
+
+  --text-primary: #17181C;
+  --text-secondary: #565A64;
+  --text-muted: #8B909B;
+  --icon-primary: #252830;
+  --lm-icon-primary: var(--icon-primary);
+  --icon-hover: #0E1014;
+
+  --accent-primary: #E63E21;
+  --accent-primary-soft: rgba(230, 62, 33, 0.10);
+  --accent-primary-ring: rgba(230, 62, 33, 0.38);
+  --accent-telemetry: #4F62D8;
+  --accent-telemetry-rgb: 79, 98, 216;
+  --accent-primary-rgb: 230, 62, 33;
+
+  --lan-dot: #10B981;
+  --lan-text: #047857;
+  --lan-bg: rgba(16, 185, 129, 0.10);
+  --lan-border: rgba(16, 185, 129, 0.30);
+
+  --matrix-dot-rgb: 28, 30, 36;
+  --matrix-dot-base-alpha: 0.13;
+  --matrix-dot-peak-alpha: 0.48;
+  --matrix-reticle-alpha: 0.22;
+
+  --shadow-unit: 0 1px 2px rgba(20, 22, 26, 0.06);
+  --shadow-unit-hover: 0 6px 16px rgba(20, 22, 26, 0.09), 0 1px 2px rgba(20, 22, 26, 0.07);
+  --shadow-chrome: 0 10px 28px rgba(20, 22, 26, 0.12), 0 1px 3px rgba(20, 22, 26, 0.08);
+  --shadow-overlay: 0 20px 54px rgba(20, 22, 26, 0.18), 0 2px 8px rgba(20, 22, 26, 0.08);
+  --backdrop-dim: rgba(23, 24, 28, 0.26);
+  --scrim-base-rgb: 242, 241, 236;
+  --scrim-vignette: radial-gradient(
+    ellipse 90% 80% at 50% 45%,
+    transparent 45%,
+    rgba(20, 22, 26, 0.10) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Preset 3: blueprint-cobalt (Dark Drafting Slate)
+   -------------------------------------------------------------------------- */
+[data-preset="blueprint-cobalt"] {
+  color-scheme: dark;
+
+  --surface-canvas: #090D16;
+  --surface-tile: #0F1523;
+  --surface-tile-hover: #151E32;
+  --surface-chrome: rgba(15, 21, 35, 0.88);
+  --surface-panel: rgba(12, 18, 30, 0.95);
+  --surface-input: #0C121E;
+  --surface-subtle: rgba(165, 200, 255, 0.05);
+  --surface-active-fill: rgba(102, 179, 255, 0.10);
+
+  --border-subtle: rgba(148, 188, 255, 0.11);
+  --border-hover: rgba(148, 188, 255, 0.26);
+  --border-strong: rgba(148, 188, 255, 0.18);
+  --surface-hairline-top: rgba(186, 216, 255, 0.08);
+  --divider-hairline: rgba(148, 188, 255, 0.10);
+
+  --text-primary: #EDF4FF;
+  --text-secondary: #92A7C6;
+  --text-muted: #566A89;
+  --icon-primary: #D2E3FC;
+  --lm-icon-primary: var(--icon-primary);
+  --icon-hover: #FFFFFF;
+
+  --accent-primary: #66B3FF;
+  --accent-primary-soft: rgba(102, 179, 255, 0.14);
+  --accent-primary-ring: rgba(102, 179, 255, 0.45);
+  --accent-telemetry: #A5C8FF;
+  --accent-telemetry-rgb: 165, 200, 255;
+  --accent-primary-rgb: 102, 179, 255;
+
+  --lan-dot: #34D399;
+  --lan-text: #6EE7B7;
+  --lan-bg: rgba(52, 211, 153, 0.10);
+  --lan-border: rgba(52, 211, 153, 0.28);
+
+  --matrix-dot-rgb: 148, 192, 255;
+  --matrix-dot-base-alpha: 0.13;
+  --matrix-dot-peak-alpha: 0.58;
+  --matrix-reticle-alpha: 0.22;
+
+  --shadow-unit: 0 1px 2px rgba(2, 6, 16, 0.44);
+  --shadow-unit-hover: 0 8px 20px rgba(2, 6, 16, 0.50), 0 1px 2px rgba(2, 6, 16, 0.52);
+  --shadow-chrome: 0 10px 32px rgba(2, 6, 16, 0.58), 0 1px 3px rgba(2, 6, 16, 0.44);
+  --shadow-overlay: 0 22px 64px rgba(2, 6, 16, 0.72), 0 2px 8px rgba(2, 6, 16, 0.52);
+  --backdrop-dim: rgba(5, 9, 18, 0.64);
+  --scrim-base-rgb: 9, 13, 22;
+  --scrim-vignette: radial-gradient(
+    ellipse 86% 78% at 50% 42%,
+    transparent 38%,
+    rgba(5, 9, 18, 0.56) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Preset 4: phosphor-obsidian (Warm Instrumentation Dark)
+   -------------------------------------------------------------------------- */
+[data-preset="phosphor-obsidian"] {
+  color-scheme: dark;
+
+  --surface-canvas: #0B0A08;
+  --surface-tile: #13120F;
+  --surface-tile-hover: #1C1A15;
+  --surface-chrome: rgba(19, 18, 15, 0.88);
+  --surface-panel: rgba(16, 15, 12, 0.95);
+  --surface-input: #0F0E0B;
+  --surface-subtle: rgba(242, 220, 180, 0.045);
+  --surface-active-fill: rgba(229, 169, 60, 0.10);
+
+  --border-subtle: rgba(240, 224, 192, 0.095);
+  --border-hover: rgba(240, 224, 192, 0.22);
+  --border-strong: rgba(240, 224, 192, 0.15);
+  --surface-hairline-top: rgba(255, 240, 210, 0.07);
+  --divider-hairline: rgba(240, 224, 192, 0.085);
+
+  --text-primary: #F5EFE4;
+  --text-secondary: #A9A091;
+  --text-muted: #6C655A;
+  --icon-primary: #E4DCCD;
+  --lm-icon-primary: var(--icon-primary);
+  --icon-hover: #FFFBF2;
+
+  --accent-primary: #E5A93C;
+  --accent-primary-soft: rgba(229, 169, 60, 0.14);
+  --accent-primary-ring: rgba(229, 169, 60, 0.44);
+  --accent-telemetry: #F2C97D;
+  --accent-telemetry-rgb: 242, 201, 125;
+  --accent-primary-rgb: 229, 169, 60;
+
+  --lan-dot: #4ADE80;
+  --lan-text: #86EFAC;
+  --lan-bg: rgba(74, 222, 128, 0.10);
+  --lan-border: rgba(74, 222, 128, 0.28);
+
+  --matrix-dot-rgb: 235, 214, 176;
+  --matrix-dot-base-alpha: 0.11;
+  --matrix-dot-peak-alpha: 0.54;
+  --matrix-reticle-alpha: 0.20;
+
+  --shadow-unit: 0 1px 2px rgba(0, 0, 0, 0.44);
+  --shadow-unit-hover: 0 8px 20px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.56);
+  --shadow-chrome: 0 10px 32px rgba(0, 0, 0, 0.58), 0 1px 3px rgba(0, 0, 0, 0.46);
+  --shadow-overlay: 0 22px 64px rgba(0, 0, 0, 0.72), 0 2px 8px rgba(0, 0, 0, 0.54);
+  --backdrop-dim: rgba(8, 7, 5, 0.64);
+  --scrim-base-rgb: 11, 10, 8;
+  --scrim-vignette: radial-gradient(
+    ellipse 86% 78% at 50% 42%,
+    transparent 38%,
+    rgba(8, 7, 5, 0.56) 100%
+  );
+}

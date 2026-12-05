@@ -1,0 +1,237 @@
+name: Build, Test & Deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Run SSH deploy job (requires reachable SSH or Tailscale OAuth secrets)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  frontend:
+    name: Frontend Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build production bundle
+        run: pnpm build
+
+      - name: Verify build output & code/data separation
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -d dist/assets
+          grep -q 'bootly-root' dist/index.html
+          if [ -e dist/data ] || [ -e dist/uploads ]; then
+            echo "ERROR: dist/data or dist/uploads leaked into the frontend bundle!" >&2
+            exit 1
+          fi
+          ls -la dist
+
+      - name: Package release archive
+        run: tar -czf release.tar.gz -C dist .
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: release.tar.gz
+          retention-days: 14
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release.tar.gz cli/bootly.py \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes
+
+  cli-and-data:
+    name: CLI & Data (Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python-version: '3.9'
+            os: ubuntu-22.04
+          - python-version: '3.11'
+            os: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify Python syntax compatibility
+        run: python -m py_compile cli/bootly.py
+
+      - name: Run CLI unittest suite
+        run: python -m unittest discover -s cli/tests -v
+
+      - name: Validate canonical repository data
+        run: python cli/bootly.py validate --check-files --strict --json
+
+  deploy:
+    name: Atomic SSH Deploy
+    needs: [frontend, cli-and-data]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_SSH_DEPLOY == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy == true)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (for cli/bootly.py)
+        uses: actions/checkout@v4
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+
+      - name: Check Tailscale credentials
+        id: tailscale_cfg
+        env:
+          TS_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TS_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+        run: |
+          if [ -n "$TS_CLIENT_ID" ] && [ -n "$TS_CLIENT_SECRET" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Connect Tailscale (optional for private-network SSH)
+        if: steps.tailscale_cfg.outputs.enabled == 'true'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Deploy release & CLI atomically over SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
+          RELEASE_ID: ${{ github.run_number }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          REMOTE_ARCHIVE="/tmp/bootly-${RELEASE_ID}.tar.gz"
+          REMOTE_CLI="/tmp/bootly-cli-${RELEASE_ID}.py"
+
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 \
+            release.tar.gz "${SSH_USER}@${SSH_HOST}:${REMOTE_ARCHIVE}"
+
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 \
+            cli/bootly.py "${SSH_USER}@${SSH_HOST}:${REMOTE_CLI}"
+
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 \
+            "${SSH_USER}@${SSH_HOST}" bash -s -- "$DEPLOY_DIR" "$RELEASE_ID" "$REMOTE_ARCHIVE" "$REMOTE_CLI" <<'EOF'
+          set -euo pipefail
+          DEPLOY_DIR="$1"
+          RELEASE_ID="$2"
+          REMOTE_ARCHIVE="$3"
+          REMOTE_CLI="$4"
+
+          SUDO=""
+          if [ ! -w "$DEPLOY_DIR" ]; then
+            SUDO="sudo"
+          fi
+
+          RELEASE_PATH="${DEPLOY_DIR}/releases/${RELEASE_ID}"
+          $SUDO mkdir -p "$RELEASE_PATH"
+          $SUDO tar -xzf "$REMOTE_ARCHIVE" -C "$RELEASE_PATH"
+          rm -f "$REMOTE_ARCHIVE"
+
+          $SUDO test -f "${RELEASE_PATH}/index.html"
+          if $SUDO test -e "${RELEASE_PATH}/data" || $SUDO test -e "${RELEASE_PATH}/uploads"; then
+            echo "ERROR: Release archive contains data/ or uploads/! Aborting." >&2
+            $SUDO rm -rf "$RELEASE_PATH"
+            exit 1
+          fi
+          $SUDO chmod -R a+rX "$RELEASE_PATH"
+
+          # Atomic frontend swap (never touches ${DEPLOY_DIR}/shared/data or ${DEPLOY_DIR}/shared/uploads)
+          $SUDO rm -rf "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index.prev"
+          $SUDO cp -a "$RELEASE_PATH" "${DEPLOY_DIR}/index.next"
+          if $SUDO test -d "${DEPLOY_DIR}/index"; then
+            $SUDO mv "${DEPLOY_DIR}/index" "${DEPLOY_DIR}/index.prev"
+          fi
+          $SUDO mv "${DEPLOY_DIR}/index.next" "${DEPLOY_DIR}/index"
+          $SUDO rm -rf "${DEPLOY_DIR}/index.prev"
+
+          # Retain latest 5 releases
+          $SUDO bash -c 'cd "$1/releases" && ls -1dt */ 2>/dev/null | tail -n +6 | xargs -r rm -rf' _ "$DEPLOY_DIR"
+
+          # Atomically update server-side CLI without touching shared/ data
+          $SUDO mkdir -p "${DEPLOY_DIR}/bin"
+          CLI_TARGET="${DEPLOY_DIR}/bin/bootly.py"
+          CLI_TMP="${DEPLOY_DIR}/bin/.bootly.py.next"
+          tr -d '\r' < "$REMOTE_CLI" | $SUDO tee "$CLI_TMP" >/dev/null
+          rm -f "$REMOTE_CLI"
+          $SUDO chmod 755 "$CLI_TMP"
+          $SUDO mv -f "$CLI_TMP" "$CLI_TARGET"
+
+          BIN_SUDO=""
+          if [ ! -w "/usr/local/bin" ]; then
+            BIN_SUDO="sudo"
+          fi
+          $BIN_SUDO ln -sfn "$CLI_TARGET" /usr/local/bin/bootly
+
+          echo "Deployed release ${RELEASE_ID} -> ${DEPLOY_DIR}/index (CLI updated at ${CLI_TARGET})"
+          EOF
+
+      - name: Verify live site healthcheck (optional)
+        if: vars.DEPLOY_HEALTHCHECK_URL != ''
+        env:
+          HEALTH_URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
+        run: |
+          set -euo pipefail
+          BASE="${HEALTH_URL%/}/"
+          curl -fsSL "$BASE" | grep -q 'bootly-root'
+          curl -fsSL "${BASE}data/bootly.json" | python3 -c 'import json, sys; d = json.load(sys.stdin); assert d.get("version") == 1 and isinstance(d.get("groups"), list) and isinstance(d.get("items"), list); print("Verified live JSON: {} groups, {} sites".format(len(d["groups"]), len(d["items"])))'

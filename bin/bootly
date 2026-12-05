@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""POSIX thin executable wrapper delegating to cli/bootly.py."""
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "cli"))
+
+import bootly  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(bootly.main())
